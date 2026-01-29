@@ -1,0 +1,95 @@
+---
+title: "Plot Figure 3"
+format: html
+editor: visual
+---
+
+```{r}
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+```
+
+```{r}
+print(getwd())
+```
+
+# Plot Single tree results
+
+## BH
+
+```{r message=FALSE}
+early_threshold_vals <- seq(0.15, 0.5, by=0.05)
+single_BH <- lapply(early_threshold_vals, \(b) {
+    glue::glue('single_BH_early{b}.csv') |> readr::read_csv() |> slice_tail()
+}) |> purrr::reduce(rbind)
+```
+
+```{r}
+single_BH |> 
+    ggplot(aes(`prune threshold`, `test MSE`)) + 
+    geom_line() + 
+    theme_bw() +
+    labs(title='BH', subtitle='Single tree', y='Test MSE', x='b')
+```
+
+## UH
+
+```{r message=FALSE}
+early_threshold_vals <- seq(0.15, 0.5, by=0.05)
+single_UH <- lapply(early_threshold_vals, \(b) {
+    glue::glue('single_UH_early{b}.csv') |> readr::read_csv() |> slice_tail()
+}) |> purrr::reduce(rbind)
+```
+
+```{r}
+single_UH |> 
+    ggplot(aes(`prune threshold`, `test MSE`)) + 
+    geom_line() + 
+    theme_bw() +
+    labs(title='UH', subtitle='Single tree', y='Test MSE', x='b')
+```
+
+# Plot Gradient boost results
+
+## BH
+
+```{r message=FALSE}
+early_threshold_vals <- c(0.08, 0.1, 0.2, 0.25, 0.3)
+gbr_BH <- lapply(early_threshold_vals, \(b) {
+    glue::glue('gbr_BH_early{b}_learn0.05.csv') |> 
+        readr::read_csv() |> 
+        dplyr::select(`prune threshold`, `test MSE`) |> 
+        mutate(num_learners = 1:80)
+}) |> purrr::reduce(rbind)
+```
+
+```{r}
+gbr_BH |> 
+    mutate(b=as.factor(`prune threshold`)) |> 
+    ggplot(aes(num_learners, `test MSE`, color=b)) + 
+    geom_line() + 
+    theme_bw() +
+    labs(title='BH', subtitle='Gradient Boost', y='Test MSE', x='number of learners')
+```
+
+## UH
+
+```{r message=FALSE}
+early_threshold_vals <- c(0.08, 0.1, 0.2, 0.25, 0.3)
+gbr_UH <- lapply(early_threshold_vals, \(b) {
+    glue::glue('gbr_UH_early{b}_learn0.05.csv') |> 
+        readr::read_csv() |> 
+        dplyr::select(`prune threshold`, `test MSE`) |> 
+        mutate(num_learners = 1:80)
+}) |> purrr::reduce(rbind)
+```
+
+```{r}
+gbr_UH |> 
+    mutate(b=as.factor(`prune threshold`)) |> 
+    ggplot(aes(num_learners, `test MSE`, color=b)) + 
+    geom_line() + 
+    theme_bw() +
+    labs(title='UH', subtitle='Gradient Boost', y='Test MSE', x='number of learners')
+```

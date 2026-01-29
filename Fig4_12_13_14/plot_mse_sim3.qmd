@@ -1,0 +1,65 @@
+---
+title: "Plot MSEs for sphere simulation setting 3"
+format: pdf
+editor: visual
+---
+
+```{r}
+print(getwd())
+```
+
+# Load MSEs
+
+```{r}
+B <- readr::read_csv('sim3/res/sim3_B_mses_500.csv', col_names=FALSE) |> 
+    dplyr::rename(MSE = X1) |> 
+    dplyr::mutate(method='Boost', rotation=FALSE, n_learn=1:500, .before=MSE) 
+RRB <- readr::read_csv('sim3/res/sim3_RRB_mses_1500.csv', col_names=FALSE) |> 
+    dplyr::rename(MSE = X1) |> 
+    dplyr::mutate(method='Boost', rotation=TRUE, n_learn=1:1500, .before=MSE) 
+E <- readr::read_csv('sim3/res/sim3_E_mses_500.csv', col_names=FALSE) |> 
+    dplyr::rename(MSE = X1) |> 
+    dplyr::mutate(method='Random Forest', rotation=FALSE, n_learn=1:500, .before=MSE) 
+RRE <- readr::read_csv('sim3/res/sim3_RRE_mses_500.csv', col_names=FALSE) |> 
+    dplyr::rename(MSE = X1) |> 
+    dplyr::mutate(method='Random Forest', rotation=TRUE, n_learn=1:500, .before=MSE) 
+sPCA <- readr::read_csv('sim3/res/sim3_sPCA_mses_500.csv', col_names=FALSE) |> 
+    dplyr::rename(MSE = X1) |> 
+    dplyr::mutate(method='RotForest_SPCA', rotation=TRUE, n_learn=1:500, .before=MSE) 
+
+FB <- read.table('sim3/res/sim3_FB_mse_300_ntree500.txt') |> 
+    dplyr::rename(MSE = V1) |> 
+    dplyr::mutate(method='Fréchet Boost', rotation=FALSE, n_learn=1:500, .before=MSE) 
+RRFB <- read.table('sim3/res/sim3_RRFB_mse_300_ntree500.txt') |> 
+    dplyr::rename(MSE = V1) |> 
+    dplyr::mutate(method='Fréchet Boost', rotation=TRUE, n_learn=1:500, .before=MSE) 
+RRFF <- read.table('sim3/res/sim3_RRFF_mse_300_ntree500.txt') |> 
+    dplyr::rename(MSE = V1) |> 
+    dplyr::mutate(method='Fréchet Forest', rotation=TRUE, n_learn=1:500, .before=MSE) 
+
+nl_vec <- c(1, 2, 5, 10, 20, 50, 100, 200, 500) 
+FF <- lapply(nl_vec, \(nl) {
+    # mse <- read.table(glue::glue('sim3/res/sim3_FF_mse_300_ntree{nl}.txt'))
+    # print(str(mse))
+    # data.frame(method='Fréchet Forest', rotation=FALSE, n_learn=nl, MSE=mse)
+    read.table(glue::glue('sim3/res/sim3_FF_mse_300_ntree{nl}.txt')) |> 
+        dplyr::rename(MSE = V1) |> 
+        dplyr::mutate(method='Fréchet Forest', rotation=FALSE, n_learn=nl, .before=MSE) 
+    }) |> purrr::reduce(rbind)
+```
+
+# Plot MSEs
+
+```{r}
+library(ggplot2)
+mse_all_methods <- rbind(B, RRB, E, RRE, sPCA, FB, RRFB, RRFF, FF)
+mse_all_methods |> 
+    ggplot(aes(n_learn, MSE)) + 
+    geom_line(aes(linetype = rotation)) + 
+    facet_wrap(~method, nrow=1) + 
+    scale_y_continuous(limits=c(0, 0.016), breaks=seq(0, 1, by=0.004)) +
+    scale_x_continuous(limits=c(0, 500)) +
+    labs(x='number of learners') +
+    theme_bw() + 
+    theme(legend.position='top')
+```

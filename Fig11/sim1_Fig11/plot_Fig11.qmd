@@ -1,0 +1,74 @@
+---
+title: "Plot MSEs for Figure 11"
+format: pdf
+editor: visual
+---
+
+```{r}
+print(getwd())
+Compute_MSE <- function(a, b) { mean((a-b)^2) }
+```
+
+# Load RRB MSEs
+
+```{r}
+file_list_mse <- list.files(path = 'res', pattern = '*mses.txt', full.names = TRUE)
+file_list_mse
+
+ExtractAndCreateDF2 <- function(fn) {
+    nest <- fn |> stringr::str_extract('nest\\d') |> stringr::str_extract('\\d') |> as.integer()
+    if (nest == 1) { return(NULL) }
+    mse <- Compute_MSE(unlist(read.table(fn)), tmp_real)
+    split_method <- fn |> stringr::str_extract('rrb_([a-z]+)_md', group=1)
+    N <- fn |> stringr::str_extract('_N\\d+') |> gsub('\\D', '', x=_) |> as.integer()
+    md <- fn |> stringr::str_extract('\\d_nest') |> gsub('\\D', '', x=_) |> as.integer()
+    data.frame(N=N, method='rrb', split_method=split_method, md=md, mse=mse)
+}
+
+rrb_mse_df <- file_list_mse |> lapply(ExtractAndCreateDF2) |> purrr::reduce(rbind)
+rrb_mse_df
+```
+
+# Compute and save single-tree MSEs from existing y_hat_test
+
+```{r}
+n_test <- 15300
+y_test_real <- readr::read_csv(glue::glue('../sim1/sim1_N300_noise0.1_data_y_test_{n_test}.csv'), col_names=FALSE) |> unlist()
+
+file_list <- list.files(path = 'res', pattern = '*y_hat_test.txt', full.names = TRUE)
+file_list_st <- file_list[grepl('st_', file_list)]
+file_list_st
+
+ExtractAndCreateDF <- function(fn) {
+    mse <- Compute_MSE(unlist(read.table(fn)), y_test_real)
+    N <- fn |> stringr::str_extract('_N\\d+') |> gsub('\\D', '', x=_) |> as.integer()
+    md <- fn |> stringr::str_extract('\\d_y_hat_test.txt') |> gsub('\\D', '', x=_) |> as.integer()
+    split_method <- fn |> stringr::str_extract('st_([a-z]+)_md', group=1)
+    data.frame(N=N, method='st', split_method=split_method, md=md, mse=mse)
+}
+
+st_mse_df <- file_list_st |> lapply(ExtractAndCreateDF) |> purrr::reduce(rbind)
+st_mse_df
+```
+
+```{r}
+GetRepresentativeChar <- function(split_method) {
+    dplyr::case_when(
+        split_method == 'balance4' ~ '4',
+        split_method == 'balance' ~ 'b',
+        split_method == 'adapt' ~ 'a',
+    )
+}
+
+rrb_mse_df |> # Can swap out rrb_mse_df for st_mse_df
+    mutate(nleaf = as.factor(2^md)) |> 
+    mutate(onechar = GetRepresentativeChar(split_method)) |> 
+    # mutate(firstletter = substr(split_method, 1, 1)) |> 
+    ggplot(aes(nleaf, mse, color=onechar)) + 
+    geom_text(aes(label=onechar)) + 
+    geom_line(alpha=0.5) + 
+    labs(x='number of leaves per tree', y='Test MSE') +
+    facet_grid(method~N, labeller='label_both') +
+    theme_bw() + 
+    theme(legend.position='none')
+```

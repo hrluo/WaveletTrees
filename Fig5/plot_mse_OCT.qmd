@@ -1,0 +1,32 @@
+---
+title: "Plot MSEs for models trained on OCT image"
+format: pdf
+editor: visual
+---
+
+Read MSEs for OCT image 1.
+
+```{r}
+mse_BART <- read.table('res_rect/BART_mse_1.txt')[1,1]
+mse_BMA0 <- read.table('res_rect/BMA_cs0_mse_1.txt')[1,1]
+mse_lap <- read.table('res_rect/laplace_mse_1.txt')[1,1]
+mse_sas <- read.table('res_rect/spikeslab_mse_1.txt')[1,1]
+mse_GB <- read.table('res_rect/gbr_early3.0_mse_1.txt')[1,1]
+# mse_single <- read.table('res_rect/tree_early3.0_mse_1.txt')[1,1]
+```
+
+Plot MSEs for OCT image 1.
+
+```{r}
+library(ggplot2)
+mse_df <- data.frame(method=c('BART', 'BMA_cs0', 'MH_Laplace', 'MH_SpikeSlab', 'gbr_prune3.0'), 
+                     mse=c(mse_BART, mse_BMA0, mse_lap, mse_sas, mse_GB))
+mse_df |> 
+    dplyr::mutate(firstletter = substr(method, 1, 1)) |> 
+    ggplot(aes(method, 1000*mse, label=firstletter, color=firstletter)) + 
+    geom_text() +
+    labs(x=NULL, y='1000 * test MSE on OCT images') +
+    coord_flip() + 
+    theme_bw() + 
+    theme(legend.position='none')
+```
