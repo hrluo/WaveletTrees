@@ -620,11 +620,10 @@ class BayesImagePartitionerUH_localeta:
     def reconstruct_image(self, use_map=True):
         """
         Reconstruct the image from the partition tree. 
-        The original code's approach was to:
-         1) start from a baseline (e.g. global mean)
-         2) for each node in BFS order, apply wavelet detail to left child, negative detail to right child
-        Here we replicate that logic for the tree we choose (MAP or last sample).
-        
+        Start from the baseline and visit nodes in breadth-first order.
+        Add opposite signed detail contributions to the two children of
+        each node in the selected tree.
+
         Args:
             use_map (bool): If True, reconstruct from the MAP partition 
                             (self.best_partition). Otherwise, from self.root 
